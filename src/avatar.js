@@ -115,6 +115,10 @@ export class Avatar {
     this.head.add(C(new THREE.Mesh(m.head, m.skin)));
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), m.face); face.position.set(0, -0.02, 0.252); this.head.add(face);
     this.head.add(C(new THREE.Mesh(m.hairGeo, m.hair)));
+    // radio remote for cab-less demolition robots: a chest-pack box with two stubby joysticks (hidden until used)
+    this.remoteBox = new THREE.Group(); this.remoteBox.position.set(0, 0.3, 0.3); this.remoteBox.visible = false; this.torso.add(this.remoteBox);
+    this.remoteBox.add(C(new THREE.Mesh(merge([box(0.36, 0.09, 0.2, 0, 0, 0), box(0.04, 0.02, 0.24, -0.2, 0.02, -0.04), box(0.04, 0.02, 0.24, 0.2, 0.02, -0.04)]), m.sole)));
+    this.remoteBox.add(new THREE.Mesh(merge([cyl(0.014, 0.014, 0.07, 6, -0.1, 0.08, 0.02), cyl(0.014, 0.014, 0.07, 6, 0.1, 0.08, 0.02), box(0.05, 0.02, 0.03, 0, 0.055, -0.05)]), m.hiVis));
     // tools
     this.hammer = new THREE.Group(); this.arms[1].hand.add(this.hammer);
     this.bucket = new THREE.Group(); this.arms[0].hand.add(this.bucket); this.bucket.visible = false;
@@ -187,8 +191,11 @@ export class Avatar {
     const lerp = THREE.MathUtils.lerp, k = (r) => 1 - Math.exp(-dt * r);
     this.t += dt;
     const [L, R] = this.legs, [AL, AR] = this.arms;
-    this.hammer.visible = !st.carrying && !st.seated && this.tool === 'hammer';
-    this.trowel.visible = !st.carrying && !st.seated && this.tool === 'trowel';
+    const busy = st.carrying || st.seated || st.remote;
+    this.hammer.visible = !busy && this.tool === 'hammer';
+    this.trowel.visible = !busy && this.tool === 'trowel';
+    this.remoteBox.visible = !!st.remote;
+    if (st.remote) return this.remoteStand(dt, st);
     if (st.seated) return this.sit(dt, st);
     this.amp = lerp(this.amp, st.grounded ? Math.min(1, st.speed / 5) : 0, k(10));
     const amp = this.amp, run = Math.min(1, Math.max(0, (st.speed - 3.5) / 3));
@@ -246,6 +253,19 @@ export class Avatar {
     AR.sh.rotation.x = lerp(AR.sh.rotation.x, ar, ka); AR.sh.rotation.z = lerp(AR.sh.rotation.z, arz, ka); AR.sh.rotation.y = 0;
     AL.el.rotation.x = lerp(AL.el.rotation.x, el, ka); AR.el.rotation.x = lerp(AR.el.rotation.x, er, ka);
     this.bucket.rotation.x = -(AL.sh.rotation.x + AL.el.rotation.x + this.torso.rotation.x);
+  }
+
+  // standing beside a cab-less robot, thumbs on the radio remote
+  remoteStand(dt, st) {
+    const k = 1 - Math.exp(-dt * 12), lerp = THREE.MathUtils.lerp, j = st.joy || [0, 0, 0, 0];
+    const [L, R] = this.legs, [AL, AR] = this.arms, idle = Math.sin(this.t * 1.7), shift = Math.sin(this.t * 0.45);
+    for (const leg of [L, R]) { leg.rotation.x = lerp(leg.rotation.x, 0, k); leg.knee.rotation.x = lerp(leg.knee.rotation.x, 0, k); leg.rotation.z = (leg === L ? -1 : 1) * (0.05 + shift * 0.015); }
+    this.torso.position.set(shift * 0.012, 0.62, 0); this.torso.scale.set(1, 1 + idle * 0.008, 1); this.torso.rotation.set(0.05, 0, 0);
+    this.head.rotation.set(lerp(this.head.rotation.x, -0.08 - j[0] * 0.1, k * 0.3), lerp(this.head.rotation.y, -j[1] * 0.3, k * 0.25), 0);
+    AL.sh.rotation.set(lerp(AL.sh.rotation.x, -0.25, k), 0, lerp(AL.sh.rotation.z, -0.3, k));
+    AR.sh.rotation.set(lerp(AR.sh.rotation.x, -0.25, k), 0, lerp(AR.sh.rotation.z, 0.3, k));
+    AL.el.rotation.x = lerp(AL.el.rotation.x, -1.2 + j[0] * 0.06, k); AR.el.rotation.x = lerp(AR.el.rotation.x, -1.2 + j[2] * 0.06, k);
+    this.bucket.rotation.x = 0;
   }
 
   // in a machine's seat: thighs level, hands on the two joysticks (they move with the controls), head turns with the work

@@ -142,6 +142,13 @@ every new block laid in your house pays $30, and house milestones (20 / 50 / 100
 Spend it in the Shop (`B`) on tools, upgrades, machines and new buildings. No potholes in this mode. It saves
 itself; Start over is in the menu. The help panel (`H`) has a step-by-step "how do I build a house?" Q&A.
 
+## Wash bay, dirt and achievements
+
+Machines pick up dirt as they drive and work (mud climbs the bodywork, faster in the rain; steady rain rinses the
+worst off). Park a machine on the pad of the wash bay by the front fence and the spray arches wash it clean. Engines
+smoke from their exhaust stacks, tracks and tyres throw dust, and the operator sits in the cab with hands on the
+joysticks. Menu → Achievements lists 18 goals tracked across every world; each pays $250 in progression.
+
 ## Accidents
 
 Every few minutes (sandbox and progression) a light plane or a car crashes through a garden wall at one of four

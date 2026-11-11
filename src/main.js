@@ -1946,14 +1946,25 @@ class Game {
 
   // the operator sits in the machine: hips on the seat, hands on the joysticks
   seatAvatar(a, m, dt) {
+    const c = m.lastCtl || NOCTL, joy = [c.boom || 0, c.swing || 0, c.stick || 0, c.curl || 0];
+    if (m.spec.cab === 'none') {
+      // a remote-controlled robot: the operator stands clear beside it with the radio remote, watching the tool
+      const r = (m.radius * 0.75 + 1.3) * m.s, yaw = m.yaw;
+      a.group.scale.setScalar(1);
+      a.group.position.set(m.root.position.x + Math.cos(yaw) * r - Math.sin(yaw) * r * 0.5, m.root.position.y, m.root.position.z - Math.sin(yaw) * r - Math.cos(yaw) * r * 0.5);
+      a.group.position.y = this.groundAt(a.group.position.x, a.group.position.z);
+      m.grabPoint.getWorldPosition(_seatOff);
+      a.group.rotation.set(0, Math.atan2(_seatOff.x - a.group.position.x, _seatOff.z - a.group.position.z), 0);
+      a.animate(dt, { remote: true, joy });
+      return;
+    }
     const sc = THREE.MathUtils.clamp(m.s, 0.72, 1) * (m.family === 'car' ? 0.76 : 0.92);
     m.seat.getWorldQuaternion(a.group.quaternion);
     m.seat.getWorldPosition(a.group.position);
     a.group.scale.setScalar(sc);
     // the seat anchor is the operator's eye: head centre 1.49 above the soles, eyes 0.1 m ahead of the spine
     a.group.position.add(_seatOff.set(0, -1.49 * sc, -0.1 * sc).applyQuaternion(a.group.quaternion));
-    const c = m.lastCtl || NOCTL;
-    a.animate(dt, { seated: true, joy: [c.boom || 0, c.swing || 0, c.stick || 0, c.curl || 0], drive: c.drive || 0 });
+    a.animate(dt, { seated: true, joy, drive: c.drive || 0 });
   }
 
   updatePlayers(dt) {

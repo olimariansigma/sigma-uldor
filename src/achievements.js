@@ -56,8 +56,8 @@ export class Achievements {
     const hc = g.road.compacted;
     if (this.lastHoles != null && hc > this.lastHoles) { s.holes += hc - this.lastHoles; this.dirty = true; }
     this.lastHoles = hc;
-    // pressed blocks standing in mortar right now (your best so far counts)
-    let laid = 0; for (const p of g.demo.pieces) if (p.brick && p.state === 0) laid++;
+    // pressed blocks standing in mortar right now, not counting accident-site walls (your best so far counts)
+    let laid = 0; const inc = g.incidents; for (const p of g.demo.pieces) if (p.brick && p.state === 0 && !(inc && inc.atSite(p.pos))) laid++;
     if (laid > s.laid) { s.laid = laid; this.dirty = true; }
     if (document.body.classList.contains('photo') && !s.photos) { s.photos = 1; this.dirty = true; }
     if (this.dirty) this.check();

@@ -274,6 +274,7 @@ export class Incidents {
     if (prev !== st.stage || this.lastSent !== `${st.cleared}|${st.laid}`) { this.lastSent = `${st.cleared}|${st.laid}`; this.sync(); }
   }
   finish() {
+    if (this.g.ach) this.g.ach.bump('accidents');
     const g = this.g, st = this.state, K = KINDS[st.kind];
     const fast = st.t < 8 * 60, pay = Math.round(st.pay * (fast ? 1.25 : 1));
     if (g.prog) g.prog.earn(pay, false); // money exists in progression only

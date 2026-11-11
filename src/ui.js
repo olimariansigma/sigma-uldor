@@ -5,12 +5,13 @@ import { BUILDINGS } from './buildings.js';
 import { fmtKg, fmtL, KG } from './crusher.js';
 import { ic, iconize, fillIcons } from './icons.js';
 import { MAX_CHARGES } from './fun.js';
+import { ACHIEVEMENTS } from './achievements.js';
 import { paintOf } from './mx-vehicles.js';
 import { RANKS, money } from './contracts.js';
 import { TOOLS, UPGRADES, machinePrice, forSale, BUILDING_PRICE, Progression } from './progression.js';
 
 const $ = (id) => document.getElementById(id);
-const PANELS = ['spawn', 'multi', 'save', 'mixerPanel', 'help', 'settings', 'menu', 'contracts'];
+const PANELS = ['spawn', 'multi', 'save', 'mixerPanel', 'help', 'settings', 'menu', 'contracts', 'ach'];
 const hex = (c) => '#' + c.getHexString();
 const fmtT = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const THUMB = (id) => `thumbs/m_${id}.webp`;
@@ -114,6 +115,7 @@ export class UI {
     if (id === 'menu') this.renderMenu();
     if (id === 'contracts') this.renderContracts();
     if (id === 'mixerPanel') this.renderMixer();
+    if (id === 'ach') this.renderAch();
   }
   refreshOpen() { for (const id of ['spawn', 'multi', 'save', 'mixerPanel']) if (!$(id).classList.contains('hidden')) this.refreshPanel(id); }
 
@@ -321,11 +323,25 @@ export class UI {
     }
   }
 
+  renderAch() {
+    const A = this.game.ach, body = $('achBody'); body.innerHTML = '';
+    const head = document.createElement('div'); head.className = 'ach-sum'; head.textContent = `${A.count} of ${ACHIEVEMENTS.length} unlocked${this.game.prog && !this.game.prog.remote ? ' · each pays $250 in progression' : ''}`;
+    body.appendChild(head);
+    const fmt = (v, a) => (a.unit === 'kg' ? `${Math.round(v).toLocaleString()} kg` : a.unit === 'm' ? `${Math.round(v)} m` : a.unit === 's' ? `${Math.round(v)} s` : String(Math.round(v)));
+    for (const a of [...ACHIEVEMENTS].sort((x, y) => !!A.done[y.id] - !!A.done[x.id])) {
+      const need = A.need(a), v = Math.min(need, A.value(a)), done = !!A.done[a.id];
+      const card = document.createElement('div'); card.className = 'ach' + (done ? ' done' : '');
+      card.innerHTML = `<span class="ach-ic">${a.icon}</span><div class="ach-tx"><b>${a.name}</b><small>${a.desc}</small>${done ? '' : `<div class="ach-bar"><i style="width:${Math.round(v / need * 100)}%"></i></div>`}</div><span class="ach-pr">${done ? '✔' : need > 1 ? `${fmt(v, a)} / ${fmt(need, a)}` : ''}</span>`;
+      body.appendChild(card);
+    }
+  }
+
   renderMenu() {
     const g = this.game, body = $('menuBody'); body.innerHTML = '';
     const row = document.createElement('div'); row.className = 'btn-row'; row.style.flexDirection = 'column';
     row.appendChild(this.btn('▶ Resume', '', () => this.close('menu')));
     if (g.prog && !g.prog.remote) row.appendChild(this.btn('📋 Contracts', 'alt', () => this.open('contracts')));
+    row.appendChild(this.btn(`🏆 Achievements (${g.ach.count}/${ACHIEVEMENTS.length})`, 'alt', () => this.open('ach')));
     const inc = g.incidents;
     if (!g.net.isClient) {
       if (inc.state) row.appendChild(this.btn('🚨 Hand this accident to another crew', 'alt', () => { g.act('incident', { op: 'skip' }); this.close('menu'); }));

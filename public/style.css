@@ -468,3 +468,16 @@ body:not(.prog) #career { display: none; }
   body.touch #gps { top: 66px; max-width: min(300px, 34vw); }
   #toasts { top: 116px; }
 }
+
+/* achievements */
+#ach { width: min(560px, 94vw); }
+.ach-sum { font-size: 13px; color: #c9ced6; margin-bottom: 10px; }
+.ach { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin-bottom: 8px; opacity: .72; }
+.ach.done { opacity: 1; border-color: #f2b200; background: rgba(242,178,0,.09); }
+.ach-ic { font-size: 26px; width: 36px; text-align: center; flex: none; filter: grayscale(1); }
+.ach.done .ach-ic { filter: none; }
+.ach-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ach-tx b { font-size: 14px; } .ach-tx small { font-size: 12px; color: #b9bfc8; }
+.ach-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 4px; }
+.ach-bar i { display: block; height: 100%; background: #f2b200; }
+.ach-pr { font-size: 12px; color: #ffd34a; white-space: nowrap; flex: none; font-weight: 700; }

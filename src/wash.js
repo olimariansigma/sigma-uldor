@@ -86,7 +86,7 @@ export class WashBay {
     if (!m) return;
     const before = m.dirt;
     m.dirt = before - dt * 0.14; // caked to spotless in about 7 seconds
-    if (before > 0.02 && m.dirt <= 0.02) { m.dirt = 0; if (m === g.driving) { g.ui.toast('✨ Spotless!', true, 2500); g.audio.click(); } }
+    if (before > 0.02 && m.dirt <= 0.02) { m.dirt = 0; if (m === g.driving) { g.ui.toast('✨ Spotless!', true, 2500); g.audio.click(); g.ach.bump('washes'); } }
     // jets from the nozzles toward the machine, mist and run-off
     this.sprayT -= dt * 130 * g.fx.quality;
     while (this.sprayT <= 0) {

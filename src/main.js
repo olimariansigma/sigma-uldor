@@ -28,6 +28,7 @@ import { Machine, MACHINES, BASE_MACHINES, controlsFor } from './machines.js';
 import { Contracts } from './contracts.js';
 import { WashBay } from './wash.js';
 import { Life } from './life.js';
+import { Achievements } from './achievements.js';
 import { Incidents, CAR_SPEC } from './incidents.js';
 import { Progression, machinePrice, BUILDING_PRICE, TOOLS, PROG_KEY } from './progression.js';
 import { machineInteract, releaseAll, heldWorld } from './machineLogic.js';
@@ -142,6 +143,7 @@ class Game {
     this.weather = new Weather(this);
     this.wash = new WashBay(this, SITE.washPos, SITE.washYaw);
     this.life = new Life(this);
+    this.ach = new Achievements(this);
     this.player.avatar.setHammer(this.settings.hammer);
     this.addPlayerEntry(0, this.myName, SHIRTS[0], true);
     progress(0.7, 'Building the houses…');
@@ -347,6 +349,7 @@ class Game {
     const near = this.demo.piecesInSphere(ctr, 3, [0, 1]);
     const col = near.length ? this.demo.dustColor(near[0]) : 0x8a8278;
     this.fx.explosion(ctr, col);
+    if (this.ach && this.player.pos.distanceTo(ctr) < 60) this.ach.bump('charges');
     this.audio.explosion(ctr);
     // the blast wave shoves you about and shakes the camera
     const me = this.player.pos, d = me.clone().sub(ctr), dist = d.length();
@@ -1786,6 +1789,7 @@ class Game {
     this.mixer.update(dt);
     this.wash.update(dt, machList);
     this.life.update(dt);
+    this.ach.update(dt);
     this.press.update(dt, this.demo, this.fx, this.audio, auth ? this.pressCb() : null);
     if (auth) {
       this.pressTimer = (this.pressTimer || 0) - dt;

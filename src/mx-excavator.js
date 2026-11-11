@@ -270,6 +270,7 @@ function upperHouse(m) {
   add(U, mergeG([pinX(0.018, W - 0.5, 0, hh + 0.022, hoodF - 0.12), bx(0.1, 0.02, 0.06, hw * 0.4, hh + 0.026, zA + 0.06), bx(0.1, 0.02, 0.06, -hw * 0.4, hh + 0.026, zA + 0.06)]), K.chrome);
   const stacks = hv ? [-hw + 0.5, -hw + 0.85] : [-hw + (zt ? 0.35 : 0.55)];
   const sz = cwF + (zt ? 0.25 : 0.42), st = zt ? 0.4 : 0.62;
+  m.exhaust = m.anchor(U, stacks[0], hh + st + 0.08, sz);
   for (const x of stacks) {
     add(U, mergeG([cy(0.075, 0.075, st, 16, x, hh + st / 2, sz), cy(0.095, 0.095, 0.08, 16, x, hh + 0.04, sz), cy(0.085, 0.07, 0.06, 16, x, hh + st + 0.02, sz)]), K.black);
     add(U, cy(0.11, 0.11, st * 0.55, 16, x, hh + st * 0.45, sz, 0, 0, 0, true), K.galv);

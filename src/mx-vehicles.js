@@ -155,6 +155,7 @@ export function buildRoller(m) {
   // rear frame: engine bay with grilles, operator platform, rear tank, exhaust
   add(m.under, mergeG([prism(roundPoly([[-0.85, 1.55, 0], [-0.85, 2.3, 0.1], [-2.3, 2.26, 0.4], [-2.72, 1.9, 0.16], [-2.72, 1.55, 0]]), 1.76), rbox(0.6, 0.5, 0.9, 0.06, 0, 1.05, 0.1), rbox(2.0, 0.14, 1.6, 0.04, 0, 1.06, -0.25)]), K.paint);
   grille(m.under, 1.2, 0.32, 0, 1.75, -2.725, Math.PI, 18); grille(m.under, 1.0, 0.38, 0.881, 1.9, -1.75, Math.PI / 2); grille(m.under, 1.0, 0.38, -0.881, 1.9, -1.75, -Math.PI / 2);
+  m.exhaust = m.anchor(m.under, 0.55, 2.88, -1.3);
   add(m.under, mergeG([cy(0.06, 0.06, 0.6, 12, 0.55, 2.5, -1.3), cy(0.075, 0.07, 0.06, 12, 0.55, 2.81, -1.3), bx(0.006, 0.6, 0.012, 0.878, 1.9, -1.1), bx(0.006, 0.6, 0.012, -0.878, 1.9, -1.1)]), K.black);
   add(m.under, mergeG([-1, 1].map((s) => rbox(0.2, 0.12, 0.05, 0.02, s * 0.62, 1.95, -2.715))), K.red, false);
   add(m.under, mergeG([bx(1.5, 0.04, 0.9, 0, 1.15, -0.3)]), K.tread);
@@ -194,6 +195,7 @@ export function buildPaver(m) {
   add(U, prism(roundPoly([[-0.8, 1.3, 0], [-0.8, 2.1, 0.1], [0.1, 2.1, 0.32], [0.45, 1.78, 0.15], [0.45, 1.3, 0]]), 2.0), K.paint);
   grille(U, 1.2, 0.5, 0, 2.106, -0.4, 0).rotation.x = -Math.PI / 2;
   grille(U, 0.8, 0.45, 1.001, 1.7, -0.3, Math.PI / 2); grille(U, 0.8, 0.45, -1.001, 1.7, -0.3, -Math.PI / 2);
+  m.exhaust = m.anchor(U, -0.7, 2.83, -0.45);
   add(U, mergeG([cy(0.07, 0.07, 0.7, 12, -0.7, 2.4, -0.45), cy(0.08, 0.075, 0.06, 12, -0.7, 2.76, -0.45), bx(0.006, 0.7, 0.012, 0.998, 1.7, 0.1), bx(0.006, 0.7, 0.012, -0.998, 1.7, 0.1)]), K.black);
   for (const s of [-1, 1]) { workLight(U, K, s * 1.05, 1.45, 2.0, 0, 0.1, 0.9); add(U, rbox(0.16, 0.1, 0.04, 0.02, s * 1.0, 1.0, -1.58), K.red, false); }
   // operator platform with two seats, consoles and a sun roof
@@ -278,6 +280,7 @@ export function buildLoader(m) {
   add(U, mergeG([...[-1, 1].map((s) => rbox(0.1, 0.13, 0.06, 0.02, s * 1.0, 1.18, -3.94, 0.35))]), K.amber, false);
   add(U, mergeG([cy(0.04, 0.04, 0.3, 10, 0, 0.82, -4.02, Math.PI / 2), rbox(0.3, 0.16, 0.12, 0.03, 0, 0.82, -3.98)]), K.dark);
   // exhaust stack with rain cap, air pre-cleaner, hood handrails
+  m.exhaust = m.anchor(U, 0.32, 2.93, -2.25);
   add(U, mergeG([cy(0.075, 0.075, 0.62, 14, 0.32, 2.55, -2.25), cy(0.09, 0.085, 0.05, 14, 0.32, 2.86, -2.25), cy(0.13, 0.13, 0.26, 16, -0.32, 2.42, -1.75), new THREE.SphereGeometry(0.135, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.32, 2.55, -1.75)]), K.black);
   add(U, mergeG([rail([[0.6, 2.62, -1.5], [0.6, 2.6, -2.85]], 0.02, 2.26), rail([[-0.6, 2.62, -1.5], [-0.6, 2.6, -2.85]], 0.02, 2.26)]), m.ctx.M.paintYellow);
   modernCab(m, U, 0, 1.3, -0.55, { w: 1.5, d: 1.62, h: 1.96, door: 1 });

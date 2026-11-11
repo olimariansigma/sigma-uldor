@@ -15,11 +15,11 @@ const NOISE = `
   float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }`;
 
-export function weathered(color, { rough = 0.45, metal = 0.12, clearcoat = 0.4, dirt = 1, wear = 1, base = null, side = THREE.FrontSide } = {}) {
+export function weathered(color, { rough = 0.45, metal = 0.12, clearcoat = 0.4, dirt = 1, wear = 1, base = null, mud = null, side = THREE.FrontSide } = {}) {
   const m = clearcoat > 0
     ? new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: metal, clearcoat, clearcoatRoughness: 0.32, side })
     : new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, side });
-  const u = { uBase: base || { value: 0 }, uDirt: { value: dirt }, uWear: { value: wear }, uDirtCol: { value: new THREE.Color(0x6f604c) } };
+  const u = { uBase: base || { value: 0 }, uMud: mud || { value: 0.22 }, uDirt: { value: dirt }, uWear: { value: wear }, uDirtCol: { value: new THREE.Color(0x6f604c) } };
   m.userData.weather = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -28,13 +28,16 @@ export function weathered(color, { rough = 0.45, metal = 0.12, clearcoat = 0.4, 
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRest;\nvarying vec3 vWP;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = aRest;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vWP; uniform float uBase, uDirt, uWear; uniform vec3 uDirtCol;${NOISE}`)
+        varying vec3 vWP; uniform float uBase, uDirt, uWear, uMud; uniform vec3 uDirtCol;${NOISE}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         float wH = vWP.y;
         float wN = wn(vWP.xz * 2.3 + vWP.y * 1.7) * 0.6 + wn(vWP.xz * 7.0 - vWP.y * 3.0) * 0.4;
-        float wD = clamp((1.05 - wH) / 1.05, 0.0, 1.0); wD *= wD;
-        float wS = smoothstep(0.62, 0.9, wn(vWP.xz * 11.0 + vWP.y * 9.0)) * clamp((1.6 - wH) / 1.6, 0.0, 1.0);
-        float wDirt = clamp(wD * (0.45 + 0.7 * wN) + wS * 0.45, 0.0, 0.92) * uDirt;
+        // uMud: how dirty this machine is right now (0 = just washed, 0.22 = a normal working day, 1 = caked):
+        // mud climbs higher up the bodywork and gets thicker
+        float wR = 0.7 + uMud * 1.6;
+        float wD = clamp((wR - wH) / wR, 0.0, 1.0); wD *= wD;
+        float wS = smoothstep(0.62, 0.9, wn(vWP.xz * 11.0 + vWP.y * 9.0)) * clamp((wR + 0.55 - wH) / (wR + 0.55), 0.0, 1.0);
+        float wDirt = clamp((wD * (0.45 + 0.7 * wN) + wS * 0.45) * (0.25 + uMud * 3.4), 0.0, 0.92) * uDirt;
         diffuseColor.rgb = mix(diffuseColor.rgb, uDirtCol * (0.8 + 0.4 * wN), wDirt);
         float wChip = step(0.972, wn(vWP.xy * 41.0 + vWP.z * 29.0)) * uWear;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.1, 0.09), wChip * 0.85);
@@ -65,19 +68,19 @@ export function weathered(color, { rough = 0.45, metal = 0.12, clearcoat = 0.4, 
 
 // per-machine material set
 export function machineMaterials(M, paintHex, accentHex) {
-  const base = { value: 0 };
+  const base = { value: 0 }, mud = { value: 0.22 };
   return {
-    base,
-    paint: weathered(paintHex, { base }),
-    paint2: weathered(new THREE.Color(paintHex).multiplyScalar(0.82), { base, rough: 0.5 }),
-    accent: weathered(accentHex ?? 0x18191b, { base, rough: 0.5, metal: 0.3, clearcoat: 0.2 }),
-    black: weathered(0x17181a, { base, rough: 0.5, metal: 0.3, clearcoat: 0.15 }),
-    steel: weathered(0x8e9398, { base, rough: 0.36, metal: 0.85, clearcoat: 0, wear: 0.4 }),
-    dark: weathered(0x2b2d30, { base, rough: 0.55, metal: 0.6, clearcoat: 0, wear: 0.6 }),
-    under: weathered(0x1d1e20, { base, rough: 0.7, metal: 0.4, clearcoat: 0, dirt: 1.4 }),
-    rubber: weathered(0x141415, { base, rough: 0.92, metal: 0, clearcoat: 0, dirt: 1.2, wear: 0 }),
-    galv: weathered(0xb0b6bb, { base, rough: 0.42, metal: 0.8, clearcoat: 0, wear: 0.3 }),
-    grey: weathered(0x9a9ea2, { base, rough: 0.55, metal: 0.25, clearcoat: 0.1 }),
+    base, mud,
+    paint: weathered(paintHex, { base, mud }),
+    paint2: weathered(new THREE.Color(paintHex).multiplyScalar(0.82), { base, mud, rough: 0.5 }),
+    accent: weathered(accentHex ?? 0x18191b, { base, mud, rough: 0.5, metal: 0.3, clearcoat: 0.2 }),
+    black: weathered(0x17181a, { base, mud, rough: 0.5, metal: 0.3, clearcoat: 0.15 }),
+    steel: weathered(0x8e9398, { base, mud, rough: 0.36, metal: 0.85, clearcoat: 0, wear: 0.4 }),
+    dark: weathered(0x2b2d30, { base, mud, rough: 0.55, metal: 0.6, clearcoat: 0, wear: 0.6 }),
+    under: weathered(0x1d1e20, { base, mud, rough: 0.7, metal: 0.4, clearcoat: 0, dirt: 1.4 }),
+    rubber: weathered(0x141415, { base, mud, rough: 0.92, metal: 0, clearcoat: 0, dirt: 1.2, wear: 0 }),
+    galv: weathered(0xb0b6bb, { base, mud, rough: 0.42, metal: 0.8, clearcoat: 0, wear: 0.3 }),
+    grey: weathered(0x9a9ea2, { base, mud, rough: 0.55, metal: 0.25, clearcoat: 0.1 }),
     hazard: M.hazard, chrome: M.chrome, glass: M.cabGlass, lens: M.lightLens, red: M.redLens, amber: M.amberLens,
     tread: M.tread, seat: M.seat, plastic: M.blackPlastic,
   };

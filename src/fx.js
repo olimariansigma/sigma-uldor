@@ -63,14 +63,16 @@ export class FX {
     this.fNext = 0;
   }
 
-  sparks(pos, color, count = 20, speed = 6, { life = 1.2, gravity = 9.8, drag = 0.6, up = 0.3 } = {}) {
+  // dir (optional): a jet along that direction instead of a burst in all directions
+  sparks(pos, color, count = 20, speed = 6, { life = 1.2, gravity = 9.8, drag = 0.6, up = 0.3 } = {}, dir = null) {
     const c = this._c.set(color);
     count = Math.ceil(count * this.quality);
     for (let k = 0; k < count; k++) {
       const s = this.sparkList[this.sNext]; this.sNext = (this.sNext + 1) % MAX_SPARKS;
       // random direction on a sphere, a little biased upwards
       const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
-      s.v.set(Math.cos(a) * r, u + up, Math.sin(a) * r).multiplyScalar(speed * (0.55 + Math.random() * 0.45));
+      if (dir) s.v.set(dir.x + Math.cos(a) * r * 0.12, dir.y + u * 0.12, dir.z + Math.sin(a) * r * 0.12).multiplyScalar(speed * (0.75 + Math.random() * 0.25));
+      else s.v.set(Math.cos(a) * r, u + up, Math.sin(a) * r).multiplyScalar(speed * (0.55 + Math.random() * 0.45));
       s.p.copy(pos); s.max = s.life = life * (0.6 + Math.random() * 0.6); s.g = gravity; s.drag = drag;
       s.c.copy(c).multiplyScalar(0.8 + Math.random() * 0.4);
     }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { EXTERIOR, hookShadowProxies } from './detail.js';
 const _seatOff = new THREE.Vector3(), NOCTL = {};
+const inLot = (p) => p.x > SITE.lotMin.x && p.x < SITE.lotMax.x && p.y > -0.5 && p.z > SITE.lotMin.y && p.z < SITE.lotMax.y;
 import RAPIER from '@dimforge/rapier3d-compat';
 import { setAnisotropy, setPack } from './textures.js';
 import { materials } from './materials.js';
@@ -25,6 +26,7 @@ import { Mixer } from './mixer.js';
 import { Road } from './road.js';
 import { Machine, MACHINES, BASE_MACHINES, controlsFor } from './machines.js';
 import { Contracts } from './contracts.js';
+import { WashBay } from './wash.js';
 import { Incidents, CAR_SPEC } from './incidents.js';
 import { Progression, machinePrice, BUILDING_PRICE, TOOLS, PROG_KEY } from './progression.js';
 import { machineInteract, releaseAll, heldWorld } from './machineLogic.js';
@@ -137,6 +139,7 @@ class Game {
     this.traffic = new Traffic(this);
     this.traffic.setOn(this.prefs.traffic);
     this.weather = new Weather(this);
+    this.wash = new WashBay(this, SITE.washPos, SITE.washYaw);
     this.player.avatar.setHammer(this.settings.hammer);
     this.addPlayerEntry(0, this.myName, SHIRTS[0], true);
     progress(0.7, 'Building the houses…');
@@ -670,6 +673,7 @@ class Game {
       const m = this.createMachine(s.spec, s.id, new THREE.Vector3(s.pose[0], 0, s.pose[1]), s.pose[2]);
       m.restorePose(s.pose);
       m.setPayload(s.payload[0], s.payload[1], s.payload[2], s.payload[3], s.payload[4]);
+      if (s.dirt != null) m.dirt = s.dirt;
       if (!forSave) m.driver = s.driver;
     }
     // machines that grew since the save was made (bigger models) can now overlap a neighbour: move them to free space
@@ -1333,7 +1337,7 @@ class Game {
       case 'crush': this.crusher.crushVisual(e[1], new THREE.Color(e[2], e[3], e[4]), v3(e[5]), this.fx, this.audio); break;
       case 'take': this.crusher.take(e[1]); break;
       case 'pile': this.crusher.layers = e[1].map(([kg, r, g, b]) => ({ kg, c: new THREE.Color(r, g, b) })); this.crusher.updatePile(); break;
-      case 'mach+': { const s = e[1]; if (this.machines.has(s.id)) return; const m = this.createMachine(s.spec, s.id, new THREE.Vector3(s.pose[0], 0, s.pose[1]), s.pose[2]); m.restorePose(s.pose); break; }
+      case 'mach+': { const s = e[1]; if (this.machines.has(s.id)) return; const m = this.createMachine(s.spec, s.id, new THREE.Vector3(s.pose[0], 0, s.pose[1]), s.pose[2]); m.restorePose(s.pose); if (s.dirt != null) m.dirt = s.dirt; break; }
       case 'mach-': this.destroyMachine(e[1]); break;
       case 'drv': {
         const m = this.machines.get(e[1]); if (!m) return;
@@ -1743,6 +1747,7 @@ class Game {
     for (const m of machList) {
       if (m !== this.driving && (m.driver >= 0 || !auth)) m.followNet(dt);
       m.idle(dt, m.driver >= 0);
+      m.effects(dt, this.fx, this.weather.wet, !inLot(m.root.position));
       m.syncBodies();
       // road painter: a fine mist of paint under the spray bar while it sprays and moves
       if (m.family === 'painter' && m.openTarget > 0.5 && Math.abs(m.speed) > 0.1 && Math.random() < dt * 30) this.fx.dust(m.att.nozzle.getWorldPosition(new THREE.Vector3()), paintOf(m)[1], 1, 1.8, { alpha: 0.35, size: 0.45, life: 0.9, speed: 0.3 });
@@ -1777,6 +1782,7 @@ class Game {
       }
     }
     this.mixer.update(dt);
+    this.wash.update(dt, machList);
     this.press.update(dt, this.demo, this.fx, this.audio, auth ? this.pressCb() : null);
     if (auth) {
       this.pressTimer = (this.pressTimer || 0) - dt;

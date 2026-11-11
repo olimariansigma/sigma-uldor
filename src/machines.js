@@ -11,7 +11,7 @@ import { machineGroups } from './demolition.js';
 import { STARTS_OFF } from './mx-fun.js';
 
 const clamp = THREE.MathUtils.clamp;
-const _v = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _ec = new THREE.Color();
 
 const EX = 'excavator';
 export const MACHINES = [
@@ -460,6 +460,47 @@ export class Machine {
     this.animateTracks(dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw), this.yaw - py);
   }
 
+  // ======================================================================= effects (every client, cosmetic)
+  // exhaust smoke, dust thrown up by the tracks / wheels, and the dirt the machine picks up while it works
+  get dirt() { return this.mats.mud.value; }
+  set dirt(v) { this.mats.mud.value = Math.max(0, Math.min(1, v)); }
+  effects(dt, fx, wet = 0, onRoad = false) {
+    const running = this.rpm > 0.04;
+    if (running && !this.spec.electric) {
+      if (!this.wasRunning) this.puff = 7; // start-up: a dark cloud
+      this.smokeT = (this.smokeT || 0) - dt * (1.5 + this.rpm * 9 + (this.puff ? 14 : 0));
+      if (this.smokeT <= 0) {
+        this.smokeT = 1;
+        const ex = this.exhaust || (this.exhaust = this.defaultExhaust());
+        ex.getWorldPosition(_v);
+        const load = Math.min(1, this.hyd * 0.8 + Math.abs(this.speed) / 12 + (this.puff ? 1 : 0));
+        _ec.setRGB(0.5 - load * 0.36, 0.5 - load * 0.36, 0.52 - load * 0.36);
+        fx.dust(_v, _ec, 1, 0.06 * this.s, { alpha: 0.1 + load * 0.3, size: (0.22 + load * 0.2) * this.s, life: 1.1 + load * 0.9, speed: 0.7 + load * 0.5 });
+        if (this.puff) this.puff--;
+      }
+    }
+    this.wasRunning = running;
+    // tracks and tyres throw up dust on the dry yard (mud spatter when it is wet), and the machine gets dirtier
+    const sp = Math.abs(this.speed);
+    if (sp > 0.6 && !this.floating) {
+      this.dustT = (this.dustT || 0) - dt * sp * (onRoad ? 0.25 : 1.1);
+      if (this.dustT <= 0) {
+        this.dustT = 1;
+        const back = -Math.sign(this.speed) * this.radius * 0.55 * this.s, side = (Math.random() < 0.5 ? -1 : 1) * this.radius * 0.38 * this.s;
+        _v.set(this.root.position.x + Math.sin(this.yaw) * back + Math.cos(this.yaw) * side, this.root.position.y + 0.15, this.root.position.z + Math.cos(this.yaw) * back - Math.sin(this.yaw) * side);
+        if (wet > 0.35) fx.dust(_v, 0x4a4034, 1, 0.5, { alpha: 0.5, size: 0.28, life: 0.5, speed: 1.6 });
+        else if (!onRoad) fx.dust(_v, 0x9c917c, 1, 0.7, { alpha: 0.16 + Math.min(0.2, sp * 0.03), size: 0.7 + sp * 0.08, life: 1.6, speed: 0.5 });
+      }
+      this.dirt += dt * sp * (onRoad ? 0.0001 : 0.0009) * (1 + wet * 2.5);
+    }
+    if (this.hyd > 0.3 && running) this.dirt += dt * 0.0012; // digging and breaking is dusty work
+    if (wet > 0.6 && this.dirt > 0.3) this.dirt -= dt * 0.004; // steady rain rinses the worst off
+  }
+  defaultExhaust() {
+    // no stack on the model: a tail pipe low at the back, on the right
+    return this.anchor(this.model, this.radius * 0.3, 0.5, -this.radius * 0.62);
+  }
+
   // ======================================================================= shared per-frame
   idle(dt, driven) {
     this.rpm += ((driven ? 0.35 + this.hyd * 0.65 : 0) - this.rpm) * Math.min(1, dt * (driven ? 2 : 0.6));
@@ -480,7 +521,7 @@ export class Machine {
   serialize() {
     const p = this.payload;
     return { id: this.id, spec: this.spec.id, pose: [this.root.position.x, this.root.position.z, this.yaw, this.swing, this.boom, this.stickA, this.curl, this.open, this.openTarget, this.rot].map((v) => Math.round(v * 1e4) / 1e4),
-      payload: [p.kind, Math.round(p.kg * 10) / 10, +p.color.r.toFixed(4), +p.color.g.toFixed(4), +p.color.b.toFixed(4)], driver: this.driver };
+      payload: [p.kind, Math.round(p.kg * 10) / 10, +p.color.r.toFixed(4), +p.color.g.toFixed(4), +p.color.b.toFixed(4)], driver: this.driver, dirt: Math.round(this.dirt * 1000) / 1000 };
   }
   restorePose(a) {
     [this.root.position.x, this.root.position.z, this.yaw, this.swing, this.boom, this.stickA, this.curl, this.open, this.openTarget] = a;

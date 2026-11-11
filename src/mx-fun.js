@@ -308,6 +308,7 @@ export function buildBackhoe(m, arm) {
   grille(U, 0.75, 0.35, 0, 1.3, 2.575, 0, 18);
   for (const s of [-1, 1]) { add(U, rbox(0.2, 0.12, 0.05, 0.02, s * 0.38, 1.6, 2.43), K.lens, false); add(U, rbox(0.16, 0.08, 0.04, 0.02, s * 0.5, 0.82, 2.69), K.amber, false); }
   add(U, mergeG([cy(0.06, 0.07, 0.6, 12, 0.3, 2.05, 1.55), cy(0.08, 0.08, 0.05, 12, 0.3, 2.36, 1.55)]), K.black); // exhaust stack
+  m.exhaust = m.anchor(U, 0.3, 2.42, 1.55);
   // fenders: front mudguards and big rear arches that double as steps
   const arch = (z, y, r, w, x) => shell(curvePts([[z + r * 0.95, y + r * 0.2], [z + r * 0.6, y + r * 0.85], [z, y + r * 1.05], [z - r * 0.6, y + r * 0.85], [z - r * 0.95, y + r * 0.2]].map(([a, b]) => [a, b]), 16), 0.04, w).translate(x, 0, 0);
   add(U, mergeG([arch(ZR, RR, RR + 0.12, 0.6, -TR), arch(ZR, RR, RR + 0.12, 0.6, TR), arch(ZF, RF, RF + 0.1, 0.46, -TF), arch(ZF, RF, RF + 0.1, 0.46, TF)]), K.paint);

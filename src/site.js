@@ -28,6 +28,7 @@ export const SITE = {
     { x: -140.1, z: 6, name: 'West Fields' },
   ],
   carSpawn: V(21.5, 0, 19.5),
+  washPos: V(-56, 0, 6), washYaw: Math.PI / 2, // wash bay by the front fence, west of the machine yard
 };
 
 // terrain height (0 everywhere except the lake bowl)

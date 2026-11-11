@@ -1,4 +1,5 @@
-// Blocky avatar: bacon hair, smiley face, black open jacket over a graphic tee, dark pants, white shoes.
+// Blocky avatar: bacon hair, smiley face, black open jacket over a graphic tee, hi-vis vest, tool belt, dark pants,
+// work boots. Knees and elbows bend.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from './textures.js';
@@ -13,7 +14,13 @@ function mats() {
   shared.skin = new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.6 });
   shared.jacket = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.75 });
   shared.pants = new THREE.MeshStandardMaterial({ map: T.pantsTexture(), roughness: 0.95 });
-  shared.shoe = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.5 });
+  shared.shoe = new THREE.MeshStandardMaterial({ color: 0xb98a4e, roughness: 0.8 }); // tan work boots
+  shared.sole = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.9 });
+  shared.glove = new THREE.MeshStandardMaterial({ color: 0xe8a21c, roughness: 0.85 });
+  shared.hiVis = new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.7, emissive: 0x401800, emissiveIntensity: 0.35 });
+  shared.reflect = new THREE.MeshStandardMaterial({ color: 0xe6ebee, roughness: 0.25, metalness: 0.6, emissive: 0x30363a, emissiveIntensity: 0.4 });
+  shared.leather = new THREE.MeshStandardMaterial({ color: 0x5a3b1e, roughness: 0.8 });
+  shared.steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.35, metalness: 0.8 });
   shared.hair = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
   shared.face = new THREE.MeshBasicMaterial({ map: T.faceTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   shared.hairGeo = baconHair();
@@ -63,12 +70,18 @@ export class Avatar {
     const fMat = new THREE.MeshStandardMaterial({ map: front, roughness: 0.8 });
     const bMat = new THREE.MeshStandardMaterial({ map: backT, roughness: 0.8 });
     const C = (o) => { o.castShadow = true; o.receiveShadow = true; return o; };
-    // legs
+    const R = (w, h, d, y, r = 0.035) => new RoundedBoxGeometry(w, h, d, 2, r).translate(0, y, 0);
+    // legs: thigh, knee, shin with a reflective band, laced work boot
     this.legs = [];
     for (const s of [-1, 1]) {
       const hip = new THREE.Group(); hip.position.set(s * 0.155, 0.62, 0); g.add(hip);
-      hip.add(C(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.3).translate(0, -0.25, 0), m.pants)));
-      hip.add(C(new THREE.Mesh(merge([box(0.31, 0.12, 0.33, 0, -0.56, 0.015), box(0.31, 0.03, 0.34, 0, -0.605, 0.02)]), m.shoe)));
+      hip.add(C(new THREE.Mesh(R(0.3, 0.3, 0.3, -0.13), m.pants)));
+      const knee = new THREE.Group(); knee.position.y = -0.26; hip.add(knee);
+      knee.add(C(new THREE.Mesh(R(0.29, 0.3, 0.29, -0.11), m.pants)));
+      knee.add(new THREE.Mesh(box(0.3, 0.035, 0.3, 0, -0.12, 0), m.reflect));
+      knee.add(C(new THREE.Mesh(merge([new RoundedBoxGeometry(0.31, 0.13, 0.36, 2, 0.04).translate(0, -0.295, 0.025), box(0.3, 0.07, 0.3, 0, -0.22, 0)]), m.shoe)));
+      knee.add(new THREE.Mesh(merge([box(0.32, 0.035, 0.38, 0, -0.35, 0.025), box(0.32, 0.03, 0.1, 0, -0.325, -0.11)]), m.sole));
+      hip.knee = knee;
       this.legs.push(hip);
     }
     // torso: front shows the tee with the open jacket, the rest is jacket
@@ -76,16 +89,25 @@ export class Avatar {
     this.torso.add(C(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.31).translate(0, 0.31, 0), [bMat, bMat, m.jacket, m.jacket, fMat, bMat])));
     // jacket collar + open lapels in 3D
     this.torso.add(C(new THREE.Mesh(merge([box(0.18, 0.08, 0.04, -0.17, 0.6, 0.15, null, 0, 0, 0.25), box(0.18, 0.08, 0.04, 0.17, 0.6, 0.15, null, 0, 0, -0.25), box(0.62, 0.06, 0.05, 0, 0.61, -0.14)]), m.jacket)));
-    // arms: black short sleeve over grey skin
+    // hi-vis vest: back panel, shoulder straps down the front edges (the tee stays visible), reflective bands
+    this.torso.add(C(new THREE.Mesh(merge([box(0.6, 0.5, 0.02, 0, 0.33, -0.165), box(0.13, 0.5, 0.02, -0.245, 0.33, 0.165), box(0.13, 0.5, 0.02, 0.245, 0.33, 0.165),
+      box(0.13, 0.02, 0.34, -0.245, 0.63, 0), box(0.13, 0.02, 0.34, 0.245, 0.63, 0), box(0.02, 0.2, 0.33, -0.32, 0.18, 0), box(0.02, 0.2, 0.33, 0.32, 0.18, 0)]), m.hiVis)));
+    this.torso.add(new THREE.Mesh(merge([box(0.6, 0.045, 0.008, 0, 0.26, -0.178), box(0.6, 0.045, 0.008, 0, 0.42, -0.178), box(0.045, 0.5, 0.008, -0.2, 0.33, -0.179), box(0.045, 0.5, 0.008, 0.2, 0.33, -0.179),
+      box(0.13, 0.045, 0.008, -0.245, 0.26, 0.178), box(0.13, 0.045, 0.008, 0.245, 0.26, 0.178), box(0.13, 0.045, 0.008, -0.245, 0.42, 0.178), box(0.13, 0.045, 0.008, 0.245, 0.42, 0.178)]), m.reflect));
+    // tool belt: leather band, buckle, two pouches, tape measure
+    this.torso.add(C(new THREE.Mesh(merge([box(0.65, 0.075, 0.34, 0, 0.035, 0), box(0.13, 0.15, 0.07, -0.26, -0.03, 0.19), box(0.11, 0.13, 0.07, 0.33, -0.03, -0.04), box(0.13, 0.04, 0.08, -0.26, 0.055, 0.19)]), m.leather)));
+    this.torso.add(new THREE.Mesh(merge([box(0.09, 0.06, 0.012, 0, 0.035, 0.172), box(0.07, 0.07, 0.035, 0.2, 0.0, 0.185), cyl(0.012, 0.012, 0.16, 6, -0.26, 0.06, 0.2)]), m.steel));
+    // arms: black sleeve, elbow, grey forearm, work glove
     this.arms = [];
     for (const s of [-1, 1]) {
       const shp = new THREE.Group(); shp.position.set(s * 0.465, 0.5, 0); this.torso.add(shp);
-      shp.add(C(new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.27, 0.31).translate(0, -0.005, 0), m.jacket)));
-      shp.add(C(new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.38, 0.29).translate(0, -0.32, 0), m.skin)));
-      // C-shaped hand hint
-      shp.add(C(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.12).translate(0, -0.53, 0.06), m.skin)));
-      const hand = new THREE.Object3D(); hand.position.set(0, -0.5, 0.05); shp.add(hand);
-      this.arms.push({ sh: shp, hand });
+      shp.add(C(new THREE.Mesh(R(0.31, 0.3, 0.31, -0.02), m.jacket)));
+      shp.add(new THREE.Mesh(box(0.32, 0.04, 0.32, 0, -0.1, 0), m.reflect));
+      const el = new THREE.Group(); el.position.y = -0.17; shp.add(el);
+      el.add(C(new THREE.Mesh(R(0.28, 0.27, 0.28, -0.115), m.skin)));
+      el.add(C(new THREE.Mesh(merge([new RoundedBoxGeometry(0.3, 0.15, 0.3, 2, 0.05).translate(0, -0.3, 0), box(0.2, 0.06, 0.12, 0, -0.37, 0.07), box(0.3, 0.03, 0.3, 0, -0.235, 0)]), m.glove)));
+      const hand = new THREE.Object3D(); hand.position.set(0, -0.33, 0.05); el.add(hand);
+      this.arms.push({ sh: shp, el, hand });
     }
     // head + face + hair
     this.head = new THREE.Group(); this.head.position.y = 0.62 + 0.27; this.torso.add(this.head);
@@ -119,7 +141,7 @@ export class Avatar {
     this.tool = 'hammer';
     this.setHammer(1);
     if (name) this.setName(name);
-    this.phase = 0;
+    this.phase = 0; this.t = Math.random() * 10; this.wasGrounded = true; this.land = 0; this.amp = 0; this.lean = 0; this.headYaw = 0;
   }
 
   setHammer(level) {
@@ -160,37 +182,85 @@ export class Avatar {
     this.bucketFill.material.roughness = kind === 'dust' ? 0.95 : 0.25;
   }
 
-  // state: {speed, grounded, swingT, carrying, bucket}
+  // state: {speed, grounded, swingT, carrying, bucket, pitch?, seated?, joy?: [boom, swing, stick, curl], drive?}
   animate(dt, st) {
-    const amp = st.grounded ? Math.min(1, st.speed / 5) : 0;
-    if (st.grounded && st.speed > 0.3) this.phase += dt * (3 + st.speed * 1.4);
-    const s = Math.sin(this.phase);
+    const lerp = THREE.MathUtils.lerp, k = (r) => 1 - Math.exp(-dt * r);
+    this.t += dt;
     const [L, R] = this.legs, [AL, AR] = this.arms;
-    L.rotation.x = s * 0.8 * amp; R.rotation.x = -s * 0.8 * amp;
-    if (!st.grounded) { L.rotation.x = -0.4; R.rotation.x = 0.3; }
-    this.torso.position.y = 0.62 + Math.abs(Math.cos(this.phase)) * 0.03 * amp;
-    this.torso.rotation.x = 0;
-    this.hammer.visible = !st.carrying && this.tool === 'hammer';
-    this.trowel.visible = !st.carrying && this.tool === 'trowel';
+    this.hammer.visible = !st.carrying && !st.seated && this.tool === 'hammer';
+    this.trowel.visible = !st.carrying && !st.seated && this.tool === 'trowel';
+    if (st.seated) return this.sit(dt, st);
+    this.amp = lerp(this.amp, st.grounded ? Math.min(1, st.speed / 5) : 0, k(10));
+    const amp = this.amp, run = Math.min(1, Math.max(0, (st.speed - 3.5) / 3));
+    if (st.grounded && st.speed > 0.3) this.phase += dt * (3 + st.speed * 1.4);
+    const s = Math.sin(this.phase), c = Math.cos(this.phase);
+    // touch-down: a short crouch that springs back
+    if (st.grounded && !this.wasGrounded) this.land = 1;
+    this.wasGrounded = st.grounded; this.land = Math.max(0, this.land - dt * 4.5);
+    const squash = Math.sin(this.land * Math.PI) * 0.5;
+    // idle life: breathing, a slow weight shift, the head looking around
+    const idle = 1 - amp, breath = Math.sin(this.t * 1.7) * idle, shift = Math.sin(this.t * 0.45) * idle;
+    // legs: the trailing leg folds at the knee, more when running
+    const swing = 0.75 + run * 0.25;
+    for (const [leg, sg, cg] of [[L, s, c], [R, -s, -c]]) {
+      leg.rotation.x = lerp(leg.rotation.x, st.grounded ? sg * swing * amp - squash * 0.9 : -0.55, k(18));
+      // the knee folds while the leg swings through to the front
+      leg.knee.rotation.x = lerp(leg.knee.rotation.x, st.grounded ? Math.max(0, -cg) * (0.9 + run * 0.5) * amp + squash * 1.7 : 0.95, k(18));
+      leg.rotation.z = lerp(leg.rotation.z, (leg === L ? -1 : 1) * shift * 0.02, k(6));
+    }
+    this.torso.position.y = 0.62 + Math.abs(c) * 0.035 * amp - squash * 0.16 + breath * 0.004;
+    this.torso.position.x = shift * 0.012;
+    this.lean = lerp(this.lean, st.carrying ? -0.1 : amp * (0.07 + run * 0.1), k(8));
+    this.torso.rotation.set(this.lean, s * 0.09 * amp, shift * 0.012);
+    this.torso.scale.set(1, 1 + breath * 0.008, 1 + breath * 0.012);
+    // head: follows where you look, glances about when standing still
+    const look = st.pitch !== undefined ? THREE.MathUtils.clamp(st.pitch * 0.55, -0.5, 0.6) : 0;
+    this.headYaw = lerp(this.headYaw, idle > 0.9 && st.swingT < 0 ? Math.sin(this.t * 0.31) * Math.max(0, Math.sin(this.t * 0.13)) * 0.5 : 0, k(3));
+    this.head.rotation.set(look - this.lean * 0.8, this.headYaw - s * 0.09 * amp, 0);
     this.trowel.rotation.x = st.swingT >= 0 ? -0.6 : -0.2;
+    let al, ar, el = 0.12, er = 0.12, alz = 0, arz = 0;
     if (st.carrying) {
-      AL.sh.rotation.set(-1.45, 0, 0.1); AR.sh.rotation.set(-1.45, 0, -0.1);
+      al = ar = -1.05 + s * 0.04 * amp; el = er = -0.55; alz = 0.1; arz = -0.1;
     } else if (st.swingT >= 0) {
       const t = st.swingT;
       let a;
-      if (t < 0.45) a = THREE.MathUtils.lerp(-0.3, -3.0, 1 - (1 - t / 0.45) ** 2);
-      else if (t < 0.6) a = THREE.MathUtils.lerp(-3.0, -0.9, (t - 0.45) / 0.15);
-      else a = THREE.MathUtils.lerp(-0.9, -0.3, (t - 0.6) / 0.4);
-      AR.sh.rotation.set(a, 0, 0); AL.sh.rotation.set(a * 0.9, 0, 0.25);
-      this.torso.rotation.x = t < 0.45 ? -0.05 : 0.15;
+      if (t < 0.45) a = lerp(-0.3, -3.0, 1 - (1 - t / 0.45) ** 2);
+      else if (t < 0.6) a = lerp(-3.0, -0.9, (t - 0.45) / 0.15);
+      else a = lerp(-0.9, -0.3, (t - 0.6) / 0.4);
+      ar = a; al = a * 0.9; alz = 0.25;
+      // wind up with bent elbows, straighten through the hit
+      er = el = t < 0.45 ? -0.9 * (t / 0.45) : t < 0.6 ? lerp(-0.9, -0.1, (t - 0.45) / 0.15) : -0.1;
+      this.torso.rotation.x = t < 0.45 ? lerp(0, -0.16, t / 0.45) : t < 0.6 ? lerp(-0.16, 0.26, (t - 0.45) / 0.15) : lerp(0.26, 0, (t - 0.6) / 0.4);
+      this.torso.rotation.y = t < 0.45 ? -0.18 * (t / 0.45) : lerp(-0.18, 0.1, Math.min(1, (t - 0.45) / 0.2));
       this.hammer.rotation.x = -1.2;
     } else {
-      AL.sh.rotation.set(-s * 0.8 * amp + (st.bucket ? -0.25 : 0), 0, st.bucket ? 0.15 : 0);
-      AR.sh.rotation.set(s * 0.8 * amp - 0.15, 0, 0);
+      al = -s * (0.6 + run * 0.35) * amp + (st.bucket ? -0.25 : 0) + breath * 0.015; alz = (st.bucket ? 0.15 : 0.03) + breath * 0.01;
+      ar = s * (0.6 + run * 0.35) * amp - 0.15 + breath * 0.015; arz = -0.03 - breath * 0.01;
+      el = -(0.15 + run * 0.9 + Math.max(0, -s) * 0.35) * (st.bucket ? 0.2 : 1) * (0.25 + amp * 0.75);
+      er = -(0.25 + run * 0.9 + Math.max(0, s) * 0.35) * (0.25 + amp * 0.75);
       this.hammer.rotation.x = -0.3;
-      if (!st.grounded) { AL.sh.rotation.x = -2.6; AR.sh.rotation.x = -2.6; }
+      if (!st.grounded) { al = ar = -2.3; el = er = -0.5; alz = 0.35; arz = -0.35; }
     }
-    this.bucket.rotation.x = -AL.sh.rotation.x;
+    const ka = st.swingT >= 0 ? 1 : k(20);
+    AL.sh.rotation.x = lerp(AL.sh.rotation.x, al, ka); AL.sh.rotation.z = lerp(AL.sh.rotation.z, alz, ka); AL.sh.rotation.y = 0;
+    AR.sh.rotation.x = lerp(AR.sh.rotation.x, ar, ka); AR.sh.rotation.z = lerp(AR.sh.rotation.z, arz, ka); AR.sh.rotation.y = 0;
+    AL.el.rotation.x = lerp(AL.el.rotation.x, el, ka); AR.el.rotation.x = lerp(AR.el.rotation.x, er, ka);
+    this.bucket.rotation.x = -(AL.sh.rotation.x + AL.el.rotation.x + this.torso.rotation.x);
+  }
+
+  // in a machine's seat: thighs level, hands on the two joysticks (they move with the controls), head turns with the work
+  sit(dt, st) {
+    const k = 1 - Math.exp(-dt * 14), lerp = THREE.MathUtils.lerp, j = st.joy || [0, 0, 0, 0];
+    const [L, R] = this.legs, [AL, AR] = this.arms;
+    const idle = Math.sin(this.t * 1.7);
+    for (const leg of [L, R]) { leg.rotation.x = lerp(leg.rotation.x, -1.5, k); leg.knee.rotation.x = lerp(leg.knee.rotation.x, 1.45, k); leg.rotation.z = leg === L ? -0.12 : 0.12; }
+    this.torso.position.set(0, 0.62, 0); this.torso.scale.set(1, 1 + idle * 0.006, 1);
+    this.torso.rotation.set(0.04 - (st.drive || 0) * 0.03, 0, 0);
+    this.head.rotation.set(lerp(this.head.rotation.x, 0.12 - j[0] * 0.12, k * 0.3), lerp(this.head.rotation.y, -j[1] * 0.35, k * 0.25), 0);
+    AL.sh.rotation.set(lerp(AL.sh.rotation.x, -0.55 - j[0] * 0.14, k), 0, lerp(AL.sh.rotation.z, 0.08 + j[1] * 0.1, k));
+    AR.sh.rotation.set(lerp(AR.sh.rotation.x, -0.55 - j[2] * 0.14, k), 0, lerp(AR.sh.rotation.z, -0.08 + j[3] * 0.1, k));
+    AL.el.rotation.x = lerp(AL.el.rotation.x, -0.95 + j[0] * 0.1, k); AR.el.rotation.x = lerp(AR.el.rotation.x, -0.95 + j[2] * 0.1, k);
+    this.bucket.rotation.x = 0;
   }
 
   dispose() { this.scene.remove(this.group); }

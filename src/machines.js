@@ -350,6 +350,7 @@ export class Machine {
 
   // ======================================================================= local control (driver)
   drive(dt, c, others) {
+    this.lastCtl = c;
     const sp = this.spec, rig = this.rig;
     const prev = { x: this.root.position.x, z: this.root.position.z, yaw: this.yaw, swing: this.swing };
     const armPrev = { boom: this.boom, stickA: this.stickA, curl: this.curl, rot: this.rot };
@@ -462,7 +463,7 @@ export class Machine {
   // ======================================================================= shared per-frame
   idle(dt, driven) {
     this.rpm += ((driven ? 0.35 + this.hyd * 0.65 : 0) - this.rpm) * Math.min(1, dt * (driven ? 2 : 0.6));
-    if (!driven) { this.hyd *= Math.max(0, 1 - dt * 3); if (this.family !== EX) this.speed *= Math.max(0, 1 - dt * 4); }
+    if (!driven) { this.lastCtl = null; this.hyd *= Math.max(0, 1 - dt * 3); if (this.family !== EX) this.speed *= Math.max(0, 1 - dt * 4); }
     if (this.beacon) this.beacon.material.emissiveIntensity = driven ? 0.4 + Math.max(0, Math.sin(performance.now() * 0.012)) * 2 : 0.2;
     if (this.att && this.att.chisel) {
       const hitting = this.breakerActive && this.openTarget > 0.5;

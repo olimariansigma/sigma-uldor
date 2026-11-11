@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { EXTERIOR, hookShadowProxies } from './detail.js';
+const _seatOff = new THREE.Vector3(), NOCTL = {};
 import RAPIER from '@dimforge/rapier3d-compat';
 import { setAnisotropy, setPack } from './textures.js';
 import { materials } from './materials.js';
@@ -1930,6 +1931,18 @@ class Game {
     this.ui.popup('+' + fmtKg(kg), at, '#' + color.getHexString());
   }
 
+  // the operator sits in the machine: hips on the seat, hands on the joysticks
+  seatAvatar(a, m, dt) {
+    const sc = THREE.MathUtils.clamp(m.s, 0.72, 1) * (m.family === 'car' ? 0.76 : 0.92);
+    m.seat.getWorldQuaternion(a.group.quaternion);
+    m.seat.getWorldPosition(a.group.position);
+    a.group.scale.setScalar(sc);
+    // the seat anchor is the operator's eye: head centre 1.49 above the soles, eyes 0.1 m ahead of the spine
+    a.group.position.add(_seatOff.set(0, -1.49 * sc, -0.1 * sc).applyQuaternion(a.group.quaternion));
+    const c = m.lastCtl || NOCTL;
+    a.animate(dt, { seated: true, joy: [c.boom || 0, c.swing || 0, c.stick || 0, c.curl || 0], drive: c.drive || 0 });
+  }
+
   updatePlayers(dt) {
     if (this.roadDirty) { this.roadTimer = (this.roadTimer || 0) - dt; if (this.roadTimer <= 0) { this.roadTimer = 0.5; this.roadDirty = false; this.events.push(['road', this.road.serialize()]); } }
     const k = 1 - Math.exp(-dt * 12);
@@ -1937,11 +1950,20 @@ class Game {
       if (!pl.local) {
         if (pl.target) pl.pos.lerp(pl.target, k);
         const a = pl.avatar;
-        a.group.visible = pl.driving < 0;
-        a.group.position.copy(pl.pos);
-        let d = pl.yaw - a.group.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
-        a.group.rotation.y += d * k;
-        a.animate(dt, { speed: pl.speed, grounded: pl.grounded, swingT: pl.swingT, carrying: this.carriedBy(pl.id).length > 0, bucket: !!pl.bucket.kind });
+        const dm = pl.driving >= 0 ? this.machines.get(pl.driving) : null;
+        a.group.visible = pl.driving < 0 || !!dm;
+        if (dm) this.seatAvatar(a, dm, dt);
+        else {
+          a.group.scale.setScalar(1); a.group.rotation.x = 0; a.group.rotation.z = 0;
+          a.group.position.copy(pl.pos);
+          let d = pl.yaw - a.group.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+          a.group.rotation.y += d * k;
+          a.animate(dt, { speed: pl.speed, grounded: pl.grounded, swingT: pl.swingT, carrying: this.carriedBy(pl.id).length > 0, bucket: !!pl.bucket.kind });
+        }
+      } else if (this.driving) {
+        // you, in the seat (hidden in the cab view: the camera is where your head is)
+        pl.avatar.group.visible = !this.cam.cab;
+        this.seatAvatar(pl.avatar, this.driving, dt);
       }
       // stack carried blocks in front of the avatar
       const carried = this.carriedBy(pl.id);

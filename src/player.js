@@ -112,8 +112,9 @@ export class Player {
     if (input.held('throw') && this.throwTimer <= 0 && carried.length) { this.throwTimer = 0.2; this.throwOne(aim, carried[carried.length - 1]); }
 
     this.avatar.group.position.copy(this.pos);
-    this.avatar.group.rotation.y = this.bodyYaw;
-    this.avatar.animate(dt, { speed: moving ? Math.hypot(this.vel.x, this.vel.z) : 0, grounded: this.grounded, swingT: this.swingT, carrying: carried.length > 0, bucket: !!g.bucket.kind });
+    this.avatar.group.scale.setScalar(1);
+    this.avatar.group.rotation.set(0, this.bodyYaw, 0);
+    this.avatar.animate(dt, { speed: moving ? Math.hypot(this.vel.x, this.vel.z) : 0, grounded: this.grounded, swingT: this.swingT, carrying: carried.length > 0, bucket: !!g.bucket.kind, pitch: g.cam ? g.cam.pitch : 0 });
   }
 
   aimPiece(aim) {

@@ -27,6 +27,7 @@ import { Road } from './road.js';
 import { Machine, MACHINES, BASE_MACHINES, controlsFor } from './machines.js';
 import { Contracts } from './contracts.js';
 import { WashBay } from './wash.js';
+import { Life } from './life.js';
 import { Incidents, CAR_SPEC } from './incidents.js';
 import { Progression, machinePrice, BUILDING_PRICE, TOOLS, PROG_KEY } from './progression.js';
 import { machineInteract, releaseAll, heldWorld } from './machineLogic.js';
@@ -140,6 +141,7 @@ class Game {
     this.traffic.setOn(this.prefs.traffic);
     this.weather = new Weather(this);
     this.wash = new WashBay(this, SITE.washPos, SITE.washYaw);
+    this.life = new Life(this);
     this.player.avatar.setHammer(this.settings.hammer);
     this.addPlayerEntry(0, this.myName, SHIRTS[0], true);
     progress(0.7, 'Building the houses…');
@@ -1783,6 +1785,7 @@ class Game {
     }
     this.mixer.update(dt);
     this.wash.update(dt, machList);
+    this.life.update(dt);
     this.press.update(dt, this.demo, this.fx, this.audio, auth ? this.pressCb() : null);
     if (auth) {
       this.pressTimer = (this.pressTimer || 0) - dt;

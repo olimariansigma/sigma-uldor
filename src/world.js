@@ -6,6 +6,7 @@ import { box, cyl, merge, mulberry } from './pieces.js';
 import { boxMapped } from './materials.js';
 import { bakeDeep } from './detail.js';
 import { SITE, terrainHeight, lakeDist } from './site.js';
+import { windSway } from './life.js';
 
 export { SITE };
 
@@ -420,8 +421,8 @@ function birchTree(r, height) {
 function buildTrees(scene, M) {
   const r = mulberry(31);
   const barkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
-  const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  const coneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+  const leafMat = windSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 1.6);
+  const coneMat = windSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), 1.2);
   const variants = [broadleafTree(r, 0.24, 5.2), broadleafTree(r, 0.21, 6.2), coniferTree(r, 8.5), birchTree(r, 6.8)];
   variants[2].mat = coneMat;
   const spots = [];
